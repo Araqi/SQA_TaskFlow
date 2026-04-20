@@ -6,6 +6,7 @@ from typing import Optional, List
 import sqlite3
 import json
 from datetime import datetime
+from enum import Enum
 
 app = FastAPI(title="TaskFlow API", version="1.0.0")
 
@@ -18,11 +19,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class PriorityLevel(str, Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+
 # Pydantic Models untuk validasi data
 class TaskBase(BaseModel):
     title: str
     description: Optional[str] = None
     status: str = "pending"  # pending, in-progress, completed
+    priority: PriorityLevel = PriorityLevel.medium  # <-- BARIS BARU INI
 
 class TaskCreate(TaskBase):
     pass
@@ -50,6 +57,7 @@ def init_db():
             title TEXT NOT NULL,
             description TEXT,
             status TEXT DEFAULT 'pending',
+            priority TEXT DEFAULT 'medium',  -- <-- BARIS BARU INI
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP
         )
@@ -76,9 +84,9 @@ async def create_task(task: TaskCreate):
     cursor = conn.cursor()
     
     cursor.execute("""
-        INSERT INTO tasks (title, description, status)
-        VALUES (?, ?, ?)
-    """, (task.title, task.description, task.status))
+        INSERT INTO tasks (title, description, status, priority)
+        VALUES (?, ?, ?, ?)
+    """, (task.title, task.description, task.status, task.priority)) # <-- UPDATE INI
     
     task_id = cursor.lastrowid
     conn.commit()
@@ -130,9 +138,9 @@ async def update_task(task_id: int, task_update: TaskCreate):
     # Update tugas
     cursor.execute("""
         UPDATE tasks 
-        SET title = ?, description = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+        SET title = ?, description = ?, status = ?, priority = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
-    """, (task_update.title, task_update.description, task_update.status, task_id))
+    """, (task_update.title, task_update.description, task_update.status, task_update.priority, task_id)) # <-- UPDATE INI
     
     conn.commit()
     
