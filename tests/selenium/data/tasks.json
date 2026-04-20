@@ -1,0 +1,20 @@
+[
+    {
+        "title": "DDT Task 1: Fix Bug",
+        "description": "Perbaiki bug di halaman login",
+        "status": "pending",
+        "priority": "high"
+    },
+    {
+        "title": "DDT Task 2: Update UI",
+        "description": "Ubah warna tombol sesuai desain baru",
+        "status": "in-progress",
+        "priority": "medium"
+    },
+    {
+        "title": "DDT Task 3: Tulis Dokumentasi",
+        "description": "Lengkapi Bab V Laporan",
+        "status": "completed",
+        "priority": "low"
+    }
+]

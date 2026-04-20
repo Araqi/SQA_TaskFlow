@@ -1,8 +1,17 @@
 # tests/selenium/test_frontend.py
 import pytest
 import time
+import json
+import os
 from selenium.webdriver.common.by import By
 from pages.task_page import TaskPage
+
+def load_task_data():
+    """Fungsi pembantu untuk membaca data test dari file JSON"""
+    # Memastikan path file selalu benar dari direktori mana pun test dijalankan
+    json_path = os.path.join(os.path.dirname(__file__), "data", "tasks.json")
+    with open(json_path, 'r') as file:
+        return json.load(file)
 
 class TestTaskFlowFrontend:
     """Test suite untuk frontend TaskFlow"""
@@ -263,3 +272,28 @@ class TestTaskFlowFrontend:
             assert task['status'] == "Completed", "Filter status bocor"
             
         print("✓ Fitur pencarian dan filter UI berfungsi dengan baik")
+
+    @pytest.mark.parametrize("task_data", load_task_data())
+    def test_create_task_data_driven(self, task_data):
+        """TC-FE-014: Data-Driven Testing untuk pembuatan berbagai jenis tugas"""
+        
+        # Arrange - Ambil data dari JSON dan tambahkan timestamp agar unik
+        # Kita tambahkan timestamp agar tidak error jika tes dijalankan berkali-kali
+        unique_title = f"{task_data['title']} - {int(time.time())}" 
+        desc = task_data['description']
+        status = task_data['status']
+        priority = task_data['priority']
+        
+        # Act - Lakukan pembuatan tugas sesuai data saat ini
+        self.page.create_task(unique_title, desc, status, priority)
+        self.page.wait_for_alert_to_disappear()
+        
+        # Assert - Verifikasi apakah tugas berhasil dibuat di tabel
+        assert self.page.task_exists(unique_title), f"Gagal membuat tugas DDT: {unique_title}"
+        
+        # (Opsional) Ambil data dari tabel untuk memverifikasi atribut lainnya
+        task_in_table = self.page.get_task_by_title(unique_title)
+        assert task_in_table is not None
+        assert task_in_table['status'].lower() == status.replace('-', ' '), "Status di tabel tidak sesuai"
+        
+        print(f"✓ Berhasil membuat tugas DDT: {unique_title} dengan prioritas {priority}")

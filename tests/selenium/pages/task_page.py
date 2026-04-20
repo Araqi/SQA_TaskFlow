@@ -13,6 +13,7 @@ class TaskPage:
     FORM_TITLE = (By.ID, "title")
     FORM_DESCRIPTION = (By.ID, "description")
     FORM_STATUS = (By.ID, "status")
+    FORM_PRIORITY = (By.ID, "priority")
     BTN_SUBMIT = (By.CSS_SELECTOR, "button[type='submit']")
     BTN_RESET = (By.ID, "resetForm")
     
@@ -45,7 +46,7 @@ class TaskPage:
     
     # ========== Actions ==========
     
-    def create_task(self, title, description="", status="pending"):
+    def create_task(self, title, description="", status="pending", priority="medium"):
         """Membuat tugas baru melalui form"""
         self.wait.until(EC.presence_of_element_located(self.FORM_TITLE))
         
@@ -54,10 +55,14 @@ class TaskPage:
         if description:
             self.driver.find_element(*self.FORM_DESCRIPTION).send_keys(description)
         
-        # Pilih status menggunakan dropdown
         from selenium.webdriver.support.ui import Select
-        select = Select(self.driver.find_element(*self.FORM_STATUS))
-        select.select_by_value(status)
+        # Pilih status
+        select_status = Select(self.driver.find_element(*self.FORM_STATUS))
+        select_status.select_by_value(status)
+        
+        # Pilih prioritas (Ini yang menyebabkan error 5 arguments)
+        select_priority = Select(self.driver.find_element(*self.FORM_PRIORITY))
+        select_priority.select_by_value(priority)
         
         # Submit form
         self.driver.find_element(*self.BTN_SUBMIT).click()
