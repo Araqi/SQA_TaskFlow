@@ -29,7 +29,7 @@ class TaskBase(BaseModel):
     title: str
     description: Optional[str] = None
     status: str = "pending"  # pending, in-progress, completed
-    priority: PriorityLevel = PriorityLevel.medium  # <-- BARIS BARU INI
+    priority: PriorityLevel = PriorityLevel.medium 
 
 class TaskCreate(TaskBase):
     pass
@@ -57,7 +57,7 @@ def init_db():
             title TEXT NOT NULL,
             description TEXT,
             status TEXT DEFAULT 'pending',
-            priority TEXT DEFAULT 'medium',  -- <-- BARIS BARU INI
+            priority TEXT DEFAULT 'medium',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP
         )
@@ -99,13 +99,31 @@ async def create_task(task: TaskCreate):
     return new_task
 
 @app.get("/api/tasks", response_model=List[Task])
-async def get_all_tasks():
-    """Mendapatkan semua tugas"""
+async def get_all_tasks(status: Optional[str] = None, search: Optional[str] = None):
+    """Mendapatkan semua tugas dengan fitur filter dan pencarian"""
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM tasks ORDER BY id DESC")
+    
+    query = "SELECT * FROM tasks WHERE 1=1"
+    params = []
+    
+    # Jika user memasukkan filter status
+    if status:
+        query += " AND status = ?"
+        params.append(status)
+        
+    # Jika user memasukkan kata kunci pencarian
+    if search:
+        query += " AND title LIKE ?"
+        params.append(f"%{search}%")
+        
+    # Urutkan dari yang terbaru
+    query += " ORDER BY id DESC"
+    
+    cursor.execute(query, params)
     tasks = [dict(row) for row in cursor.fetchall()]
     conn.close()
+    
     return tasks
 
 @app.get("/api/tasks/{task_id}", response_model=Task)

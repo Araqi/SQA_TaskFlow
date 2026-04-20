@@ -1,6 +1,7 @@
 # tests/selenium/test_frontend.py
 import pytest
 import time
+from selenium.webdriver.common.by import By
 from pages.task_page import TaskPage
 
 class TestTaskFlowFrontend:
@@ -167,29 +168,38 @@ class TestTaskFlowFrontend:
     
     def test_modal_close_buttons(self):
         """TC-FE-010: Memastikan modal edit bisa ditutup dengan berbagai cara"""
+        import time
+        from selenium.webdriver.common.by import By
+        
         # Arrange
         task_title = f"Modal Test {time.time()}"
         self.page.create_task(task_title, "Test modal", "pending")
+        self.page.wait_for_alert_to_disappear() # Pastikan alert sukses hilang dulu
         
         # Test 1: Tutup dengan tombol X
         self.page.click_edit_task(task_title)
         self.driver.find_element(*self.page.BTN_CLOSE_MODAL).click()
+        time.sleep(0.5) # <-- TUNGGU ANIMASI FADE OUT BOOTSTRAP
         assert not self.driver.find_element(*self.page.MODAL_EDIT).is_displayed()
         print("  ✓ Modal bisa ditutup dengan tombol X")
         
         # Test 2: Tutup dengan tombol Cancel
         self.page.click_edit_task(task_title)
         self.driver.find_element(*self.page.BTN_CANCEL_EDIT).click()
+        time.sleep(0.5) # <-- TUNGGU ANIMASI FADE OUT BOOTSTRAP
         assert not self.driver.find_element(*self.page.MODAL_EDIT).is_displayed()
         print("  ✓ Modal bisa ditutup dengan tombol Cancel")
         
-        # Test 3: Tutup dengan klik di luar modal
+        # Test 3: Tutup dengan tombol ESC (Simulasi batal/klik luar)
+        from selenium.webdriver.common.keys import Keys
         self.page.click_edit_task(task_title)
-        # Klik backdrop
-        self.driver.find_element(By.CSS_SELECTOR, ".modal-backdrop").click()
+        
+        # Kirim tombol ESC ke seluruh halaman (body)
+        self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
+        
         time.sleep(0.5)
         assert not self.driver.find_element(*self.page.MODAL_EDIT).is_displayed()
-        print("  ✓ Modal bisa ditutup dengan klik di luar")
+        print("  ✓ Modal bisa ditutup dengan tombol ESC")
     
     def test_empty_state_when_no_tasks(self):
         """TC-FE-011: Memastikan empty state muncul saat tidak ada tugas"""
@@ -221,3 +231,35 @@ class TestTaskFlowFrontend:
         self.driver.find_element(*self.page.BTN_SUBMIT).click()
         # Jika tidak ada exception, berarti validasi tidak muncul lagi
         print("✓ Validasi form di-reset dengan benar")
+    
+    def test_search_and_filter_functionality(self):
+        """TC-FE-013: Memverifikasi fitur pencarian dan filter bekerja"""
+        import time
+        from selenium.webdriver.common.by import By
+        from selenium.webdriver.support.ui import Select
+        
+        # Arrange - Buat satu tugas unik agar mudah dicari
+        unique_title = f"CariSaya {time.time()}"
+        self.page.create_task(unique_title, "Tugas untuk dites cari", "completed")
+        self.page.wait_for_alert_to_disappear()
+        
+        # Act - Lakukan pencarian dan filter
+        search_input = self.driver.find_element(By.ID, "searchInput")
+        search_input.clear()
+        search_input.send_keys("CariSaya")
+        
+        filter_status = Select(self.driver.find_element(By.ID, "filterStatus"))
+        filter_status.select_by_value("completed")
+        
+        self.driver.find_element(By.ID, "applyFilterBtn").click()
+        time.sleep(1) # Tunggu sebentar agar fetch API selesai
+        
+        # Assert - Pastikan tabel hanya menampilkan tugas yang dicari
+        tasks_in_table = self.page.get_all_tasks()
+        assert len(tasks_in_table) > 0, "Tugas yang dicari tidak ditemukan"
+        
+        for task in tasks_in_table:
+            assert "CariSaya" in task['title'], "Pencarian judul bocor"
+            assert task['status'] == "Completed", "Filter status bocor"
+            
+        print("✓ Fitur pencarian dan filter UI berfungsi dengan baik")

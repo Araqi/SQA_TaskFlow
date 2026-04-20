@@ -70,6 +70,25 @@
                 </button>
             </div>
             <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-7 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" id="searchInput" placeholder="Cari berdasarkan judul tugas...">
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2 mb-md-0">
+                        <select class="form-select" id="filterStatus">
+                            <option value="">Semua Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100" id="applyFilterBtn">Terapkan</button>
+                    </div>
+                </div>
                 <div id="tasksList">
                     <div class="text-center text-muted py-4">
                         <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
@@ -78,8 +97,7 @@
                 </div>
             </div>
         </div>
-    </div>
-
+        
     <div class="modal fade" id="editTaskModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">

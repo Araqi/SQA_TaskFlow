@@ -1,4 +1,5 @@
 // frontend/script.js
+
 // ========== Global Variables ==========
 let tasks = [];
 let editingTaskId = null;
@@ -9,20 +10,49 @@ document.addEventListener('DOMContentLoaded', function() {
     // Inisialisasi Bootstrap Modal
     editModal = new bootstrap.Modal(document.getElementById('editTaskModal'));
     
-    // Load tasks
+    // Load tasks saat pertama kali buka web
     loadTasks();
     
-    // Event Listeners
+    // Event Listeners Dasar
     document.getElementById('taskForm').addEventListener('submit', handleCreateTask);
     document.getElementById('resetForm').addEventListener('click', resetForm);
     document.getElementById('refreshBtn').addEventListener('click', loadTasks);
     document.getElementById('saveEditBtn').addEventListener('click', handleUpdateTask);
+    
+    // Event Listeners Challenge 2: Filter & Search
+    document.getElementById('applyFilterBtn').addEventListener('click', loadTasks);
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            loadTasks();
+        }
+    });
 });
 
 // ========== API Functions ==========
+
+// UPDATE CHALLENGE 2: Fetch dengan parameter search & filter
 async function fetchTasks() {
     try {
-        const response = await fetch(apiUrl(API_CONFIG.ENDPOINTS.TASKS));
+        let url = apiUrl(API_CONFIG.ENDPOINTS.TASKS);
+        const params = new URLSearchParams();
+        
+        const searchInput = document.getElementById('searchInput');
+        const filterStatus = document.getElementById('filterStatus');
+        
+        if (searchInput && searchInput.value.trim() !== '') {
+            params.append('search', searchInput.value.trim());
+        }
+        if (filterStatus && filterStatus.value !== '') {
+            params.append('status', filterStatus.value);
+        }
+        
+        const queryString = params.toString();
+        if (queryString) {
+            url += `?${queryString}`;
+        }
+
+        const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -81,6 +111,7 @@ async function loadTasks() {
     renderTasksList();
 }
 
+// UPDATE CHALLENGE 1: Tambah kolom prioritas
 function renderTasksList() {
     const container = document.getElementById('tasksList');
     
@@ -102,7 +133,8 @@ function renderTasksList() {
                 <th>Judul</th>
                 <th>Deskripsi</th>
                 <th>Status</th>
-                <th>Prioritas</th> <th>Aksi</th>
+                <th>Prioritas</th>
+                <th>Aksi</th>
             </tr>
         </thead>
         <tbody>
@@ -110,7 +142,7 @@ function renderTasksList() {
     
     tasks.forEach(task => {
         const statusBadge = getStatusBadge(task.status);
-        const priorityBadge = getPriorityBadge(task.priority); //Generate badge prioritas
+        const priorityBadge = getPriorityBadge(task.priority);
         
         html += `
             <tr>
@@ -118,7 +150,8 @@ function renderTasksList() {
                 <td><strong>${escapeHtml(task.title)}</strong></td>
                 <td>${escapeHtml(task.description || '-')}</td>
                 <td>${statusBadge}</td>
-                <td>${priorityBadge}</td> <td>
+                <td>${priorityBadge}</td>
+                <td>
                     <button class="btn btn-sm btn-warning me-1" onclick="openEditModal(${task.id})" title="Edit">
                         <i class="fas fa-edit"></i>
                     </button>
@@ -133,6 +166,7 @@ function renderTasksList() {
     html += '</tbody></table></div>';
     container.innerHTML = html;
 }
+
 function getStatusBadge(status) {
     const badges = {
         'pending': '<span class="badge bg-warning text-dark">Pending</span>',
@@ -142,13 +176,13 @@ function getStatusBadge(status) {
     return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
 }
 
-    function getPriorityBadge(priority) {
+function getPriorityBadge(priority) {
     const badges = {
         'low': '<span class="badge bg-secondary">Low</span>',
         'medium': '<span class="badge bg-info text-dark">Medium</span>',
         'high': '<span class="badge bg-danger">High</span>'
     };
-    return badges[priority] || `<span class="badge bg-secondary">${priority || 'medium'}</span>`;
+    return badges[priority] || `<span class="badge bg-info text-dark">Medium</span>`;
 }
 
 function escapeHtml(text) {
@@ -166,7 +200,6 @@ function showAlert(message, type = 'info') {
     `;
     document.getElementById('alertContainer').innerHTML = alertHtml;
     
-    // Auto dismiss after 3 seconds
     setTimeout(() => {
         const alert = document.querySelector('.alert');
         if (alert) {
@@ -177,6 +210,8 @@ function showAlert(message, type = 'info') {
 }
 
 // ========== Event Handlers ==========
+
+// UPDATE CHALLENGE 1: Kirim data prioritas saat create
 async function handleCreateTask(e) {
     e.preventDefault();
     
@@ -203,6 +238,7 @@ function resetForm() {
     document.getElementById('priority').value = 'medium';
 }
 
+// UPDATE CHALLENGE 1: Masukkan data prioritas ke modal saat edit
 function openEditModal(id) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
@@ -217,6 +253,7 @@ function openEditModal(id) {
     editModal.show();
 }
 
+// UPDATE CHALLENGE 1: Kirim data prioritas saat save edit
 async function handleUpdateTask() {
     const taskData = {
         title: document.getElementById('editTitle').value,

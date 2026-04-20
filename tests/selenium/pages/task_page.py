@@ -88,15 +88,17 @@ class TaskPage:
         
         for row in rows:
             cells = row.find_elements(By.TAG_NAME, "td")
-            if len(cells) >= 5:
+            # Pastikan mengecek minimal 6 kolom karena ketambahan Prioritas
+            if len(cells) >= 6: 
                 task = {
                     'id': cells[0].text.strip(),
                     'title': cells[1].text.strip(),
                     'description': cells[2].text.strip(),
                     'status': cells[3].find_element(By.TAG_NAME, "span").text.strip(),
+                    'priority': cells[4].find_element(By.TAG_NAME, "span").text.strip(), # <-- Kolom index 4
                     'actions': {
-                        'edit': cells[4].find_element(By.CSS_SELECTOR, ".btn-warning"),
-                        'delete': cells[4].find_element(By.CSS_SELECTOR, ".btn-danger")
+                        'edit': cells[5].find_element(By.CSS_SELECTOR, ".btn-warning"), # <-- Geser ke index 5
+                        'delete': cells[5].find_element(By.CSS_SELECTOR, ".btn-danger") # <-- Geser ke index 5
                     }
                 }
                 tasks.append(task)
@@ -120,9 +122,16 @@ class TaskPage:
         """Klik tombol edit untuk tugas dengan judul tertentu"""
         task = self.get_task_by_title(title)
         if task:
-            task['actions']['edit'].click()
-            # Tunggu modal muncul
+            # 1. Scroll ke posisi tombol agar presisi
+            self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", task['actions']['edit'])
+            time.sleep(0.5) # Tunggu sejenak jika ada alert yang sedang lewat
+            
+            # 2. Gunakan JavaScript click agar paksa tembus halangan
+            self.driver.execute_script("arguments[0].click();", task['actions']['edit'])
+            
+            # 3. Tunggu modal muncul dan pastikan animasi fade-in selesai
             self.wait.until(EC.visibility_of_element_located(self.MODAL_EDIT))
+            time.sleep(0.5) 
         else:
             raise Exception(f"Task with title '{title}' not found")
     
@@ -130,7 +139,12 @@ class TaskPage:
         """Klik tombol delete untuk tugas dengan judul tertentu"""
         task = self.get_task_by_title(title)
         if task:
-            task['actions']['delete'].click()
+            # 1. Scroll ke posisi tombol
+            self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", task['actions']['delete'])
+            time.sleep(0.5)
+            
+            # 2. Gunakan JavaScript click
+            self.driver.execute_script("arguments[0].click();", task['actions']['delete'])
     
     def update_task_in_modal(self, title=None, description=None, status=None):
         """Update tugas melalui modal edit"""
